@@ -200,6 +200,11 @@ def validate_request(request):
         _num(shift.get('required'), '每日班次人数', 0, MAX_EMPLOYEES, True)
         if shift.get('staffingMode', 'minimum') not in ('minimum', 'fixed'):
             raise InvalidInput('班次人数模式必须为 minimum（每日最少）或 fixed（每日固定）。')
+    for entry in _list(rules.get('forcedRestRules', []), '强制休假', 24):
+        _obj(entry, '强制休假')
+        for field in ('firstShiftId', 'secondShiftId'):
+            if entry.get(field) not in shift_ids:
+                raise InvalidInput('强制休假规则引用了不存在的班次。')
     for key, label in (('nonConsecutiveShifts', '班次不相连'), ('weeklyShiftLimits', '周班次限制')):
         entries = _list(rules.get(key, []), label, MAX_SHIFTS)
         seen_ids, seen_shifts = set(), set()
@@ -563,6 +568,16 @@ def solve(request: Any, on_solution_count: Callable[[int], None] | None = None) 
                         'consecutive-shift', f'{e.get("name", eid)}不能在 {dt.date.fromordinal(day).isoformat()} 和 {dt.date.fromordinal(day + 1).isoformat()} 连续上{smap[sid].get("name", sid)}；这两天已有 {prior} 次此班固定安排。',
                         '让其他成员分担相邻日期的此班需求，核对固定安排，或核实该班不相连规则。此条与同列要求组合冲突。',
                         'rules', employeeId=eid, date=dt.date.fromordinal(max(day, dates[0])).isoformat(), shiftId=sid))
+            for rule in state['rules'].get('forcedRestRules', []):
+                for day in range(min(planning_dates) - 2, max(planning_dates) + 1):
+                    if not any(d in planning for d in (day, day + 1, day + 2)):
+                        continue
+                    first = x.get((eid, day, rule['firstShiftId']), 0) + int(day in fixed_shift_days[(eid, rule['firstShiftId'])])
+                    second = x.get((eid, day + 1, rule['secondShiftId']), 0) + int(day + 1 in fixed_shift_days[(eid, rule['secondShiftId'])])
+                    third = sum(cells[(eid, day + 2)]) + int(day + 2 in fixed_days[eid])
+                    diagnostics.track(model.add(first + second + third <= 2), f'forced-rest-{eid}-{day}-{rule["id"]}', problem(
+                        'forced-rest', f'{e.get("name", eid)}指定连续两天班次后第三天必须休假。',
+                        '调整前三天班次或解除固定安排。', 'rules', employeeId=eid, date=dt.date.fromordinal(day + 2).isoformat()))
             for rule in weekly_shift_limits:
                 sid, maximum = rule['shiftId'], int(rule['maxPerWeek'])
                 for week, days in week_dates.items():

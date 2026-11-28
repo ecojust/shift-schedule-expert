@@ -319,6 +319,13 @@ export function validateSchedule(state: PlannerState, options: ValidationOptions
           startsByShift.set(item.assignment.shiftId, days)
         }
         const inMonth = (day: number) => options.planning ? day >= dateTime(context.startDate) && day < dateTime(context.endDate) + DAY : day >= window.start && day < window.end
+        for (const rule of state.rules.forcedRestRules || []) {
+          for (const day of startsByShift.get(rule.firstShiftId) || []) {
+            if (!startsByShift.get(rule.secondShiftId)?.has(day + DAY)) continue
+            const third = work.find(item => dateTime(item.assignment.date) === day + 2 * DAY)
+            if (third && [day, day + DAY, day + 2 * DAY].some(inMonth)) add('forced-rest', `${employee.name}在 ${dateText(day)}、${dateText(day + DAY)} 的班次触发强制休假，${dateText(day + 2 * DAY)} 必须休息。`, third.assignment)
+          }
+        }
         for (const rule of state.rules.nonConsecutiveShifts || []) {
           const starts = startsByShift.get(rule.shiftId) || new Set<number>()
           for (const day of [...starts].sort((a, b) => a - b)) {
@@ -437,6 +444,12 @@ function allowed(plan: EmployeePlan, candidate: Work, state: PlannerState, assig
   const { date, shiftId } = candidate.assignment
   if (plan.occupied.has(date) || intersectsLeave(employee, candidate) || !employee.eligibleShiftIds.includes(shiftId)) return false
   const day = dateTime(date)
+  const hasShift = (d: number, s: string) => (d === day && s === shiftId) || !!plan.shiftStartDates.get(s)?.has(d)
+  for (const rule of state.rules.forcedRestRules || []) {
+    for (const first of [day - 2 * DAY, day - DAY, day]) {
+      if (hasShift(first, rule.firstShiftId) && hasShift(first + DAY, rule.secondShiftId) && (first + 2 * DAY === day || plan.days.has(first + 2 * DAY))) return false
+    }
+  }
   if (state.rules.nonConsecutiveShifts?.some(rule => rule.shiftId === shiftId)) {
     const starts = plan.shiftStartDates.get(shiftId)
     if (starts?.has(day - DAY) || starts?.has(day + DAY)) return false

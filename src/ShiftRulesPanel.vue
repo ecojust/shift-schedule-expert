@@ -4,6 +4,7 @@ import type { PlannerState } from './domain.ts'
 import ConfirmDialog from './ConfirmDialog.vue'
 import ShiftSelect from './ShiftSelect.vue'
 import SourceBadge from './SourceBadge.vue'
+import ForcedRestRules from './ForcedRestRules.vue'
 
 const props = defineProps<{ state: PlannerState }>()
 const emit = defineEmits<{ change: [message: string] }>()
@@ -151,6 +152,7 @@ function remove(kind: Kind, row: Row) {
 
 <template>
   <div ref="container" class="sp-shift-rule-cards">
+    <ForcedRestRules :state="state" @change="emit('change', $event)" />
     <ConfirmDialog v-if="pendingDelete" :title="deleteTitle" :description="deleteDescription" @confirm="confirmDelete" @cancel="pendingDelete = null" />
     <section v-for="group in groups" :key="group.key" class="sp-shift-rule-card" :aria-labelledby="`shift-rules-${group.key}`" :data-rule-kind="group.key">
       <header>

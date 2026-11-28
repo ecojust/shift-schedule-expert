@@ -361,6 +361,7 @@ function confirmDelete() {
     props.state.shifts = props.state.shifts.filter(shift => shift.id !== item.id)
     props.state.assignments = props.state.assignments.filter(assignment => assignment.shiftId !== item.id)
     for (const employee of props.state.employees) employee.eligibleShiftIds = employee.eligibleShiftIds.filter(id => id !== item.id)
+    if (props.state.rules.forcedRestRules) props.state.rules.forcedRestRules = props.state.rules.forcedRestRules.filter(rule => rule.firstShiftId !== item.id && rule.secondShiftId !== item.id)
     if (props.state.rules.nonConsecutiveShifts) {
       const remaining = props.state.rules.nonConsecutiveShifts.filter(rule => rule.shiftId !== item.id)
       if (remaining.length) props.state.rules.nonConsecutiveShifts = remaining

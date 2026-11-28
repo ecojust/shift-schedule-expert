@@ -53,6 +53,7 @@ export interface Rules {
   /** Each group permits at most one member per date / shift. Empty shiftIds means all shifts. */
   separationGroups?: { id: string; name: string; employeeIds: string[]; shiftIds: string[] }[]
   /** Applies to adjacent start dates with at least one date in the selected month. */
+  forcedRestRules?: { id: string; firstShiftId: string; secondShiftId: string }[]
   nonConsecutiveShifts?: NonConsecutiveShiftRule[]
   /** Applies to natural weeks touching the selected month; missing means unrestricted. */
   weeklyShiftLimits?: WeeklyShiftLimit[]

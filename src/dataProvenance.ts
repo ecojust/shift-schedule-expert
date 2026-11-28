@@ -38,10 +38,10 @@ export function latestConfigurationChange(provenance: DataProvenance | undefined
 export const MAX_PROVENANCE_FIELDS = 100000
 export const MAX_PROVENANCE_BYTES = 4 * 1024 * 1024
 const categories = ['团队', '成员', '班次', '排班规则', '日期设置', '工时设置', '津贴'] as const
-const entityCollections = new Set(['employees', 'shifts', 'rules.separationGroups', 'rules.nonConsecutiveShifts', 'rules.weeklyShiftLimits'])
+const entityCollections = new Set(['employees', 'shifts', 'rules.separationGroups', 'rules.forcedRestRules', 'rules.nonConsecutiveShifts', 'rules.weeklyShiftLimits'])
 const roots = ['teamName', 'employees', 'shifts', 'rules', 'calendar', 'payroll'] as const
 const scheduleConfigurationRoots = new Set(['employees', 'shifts', 'rules'])
-const resettableRoots = new Set(['calendar', 'rules.weekdayWeights', 'rules.separationGroups', 'rules.nonConsecutiveShifts', 'rules.weeklyShiftLimits'])
+const resettableRoots = new Set(['calendar', 'rules.weekdayWeights', 'rules.separationGroups', 'rules.forcedRestRules', 'rules.nonConsecutiveShifts', 'rules.weeklyShiftLimits'])
 
 /** Arrays of entities use persistent IDs; arrays of field values are a single leaf. */
 function collectConfiguration(state: PlannerDocument): { fields: Record<string, unknown>; paths: Set<string> } {

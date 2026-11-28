@@ -168,6 +168,18 @@ export function parseBackup(text: string): PlannerDocument {
     unique(groups.map(group => group.id), '互斥组 ID')
     state.rules.separationGroups = groups
   }
+  if (r.forcedRestRules !== undefined) {
+    const rules = list(r.forcedRestRules, 24, '强制休假规则').map(entry => {
+      const rule = object(entry, '强制休假规则')
+      const firstShiftId = id(rule.firstShiftId, '第一天班次')
+      const secondShiftId = id(rule.secondShiftId, '第二天班次')
+      if (!shiftIds.has(firstShiftId) || !shiftIds.has(secondShiftId)) fail('强制休假规则引用了不存在的班次')
+      return { id: id(rule.id, '强制休假规则 ID'), firstShiftId, secondShiftId }
+    })
+    unique(rules.map(rule => rule.id), '强制休假规则 ID')
+    unique(rules.map(rule => `${rule.firstShiftId}/${rule.secondShiftId}`), '强制休假班次组合')
+    state.rules.forcedRestRules = rules
+  }
   if (r.nonConsecutiveShifts !== undefined) {
     const rules = list(r.nonConsecutiveShifts, 24, '班次不相连规则').map((entry, index) => {
       const rule = object(entry, `班次不相连规则 ${index + 1}`)
